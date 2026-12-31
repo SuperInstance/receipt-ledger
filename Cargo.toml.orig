@@ -1,0 +1,20 @@
+[package]
+name = "receipt-ledger"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.70"
+publish = true
+description = "Provable, human-readable audit ledger for automated actions: hash-chained receipts, first-bad-record localization, replay determinism."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/SuperInstance/receipt-ledger"
+homepage = "https://crates.io/crates/receipt-ledger"
+documentation = "https://docs.rs/receipt-ledger"
+keywords = ["audit-log", "hash-chain", "tamper-evident", "reproducibility", "verdict"]
+categories = ["cryptography", "algorithms"]
+
+[dependencies]
+honest-core = "0.1.2"
+weight-journal = { version = "0.1.2", default-features = false }
+
+# Standalone: never pulled into a parent workspace.
+[workspace]

@@ -1,0 +1,90 @@
+# receipt-ledger
+
+A provable, human-readable audit ledger for automated actions.
+
+When software acts on its own — reads a sensor, decides a route, stores a
+result, refuses an instruction — most systems leave a log nobody can trust:
+observability tools record what happened, but a log only *says* what happened.
+It cannot prove it. `receipt-ledger` turns each action into a receipt that is
+
+1. **hash-chained** — every receipt is linked to the one before it by
+   SHA-256, so changing any record changes the chain's root;
+2. **tamper-evident, with first-bad-record localization** — verification
+   replays the chain and names the *exact index* of the first bad record,
+   including for a single flipped byte;
+3. **human-readable** — each receipt renders as a plain-language audit line a
+   non-specialist can read:
+
+   ```text
+   #1 scout did store-cache: refused (REFUSE-BUDGET; cert budget/headroom 512/1); at logical-time 1700000000000:1; payload digest 4e07…; chain head 9a2c…
+   ```
+
+4. **replayable** — the chain can be re-derived from the event sequence, and
+   replay is asserted byte-identical against the original.
+
+## A receipt
+
+Each receipt carries: the **actor** (who acted), the **action kind** (what was
+done), the **payload digest** (SHA-256 of the action's payload), the
+**verdict** that came with it (accepted / refused with a closed refusal
+vocabulary / inconclusive / could-not-look, from `honest-core`), a **logical
+timestamp** (a weight-journal hybrid-logical-clock word), and an optional
+**locus** (where it was measured, from `honest-core`).
+
+The canonical encoding is deterministic: a version tag (`RCPT1`),
+length-prefixed UTF-8 strings, little-endian integers, and no floats anywhere.
+The same events always produce the same bytes, in debug and release alike.
+
+## Verification
+
+`verify` takes an optional **anchor** — the two trust roots read out of band:
+the SHA-256 of the declared genesis bytes, and the record count with the final
+head. With an anchor, every record is recomputed from its canonical bytes and
+the first violation is reported at its exact record index; a consistent
+rewrite of the whole log fails at the end. Without an anchor, only internal
+consistency can be checked, and the result says so (`OK-UNANCHORED`), never a
+plain OK. This is the same discipline the family's other audit crates use; the
+chain itself is `honest-core`'s domain-separated SHA-256 chain, and this crate
+composes it rather than reimplementing it.
+
+## Example
+
+```rust
+use receipt_ledger::{payload_sha256, Hlc, Ledger, Receipt, Verdict, WhereMeasured};
+
+let mut ledger = Ledger::new();
+let ts = Hlc::new(1_700_000_000_000, 0).unwrap().0;
+ledger
+    .push(Receipt::new(
+        "scout",
+        "read-sensor",
+        payload_sha256(b"sensor-frame-0"),
+        Verdict::Accept,
+        ts,
+        Some(WhereMeasured::channel_only(2)),
+    ))
+    .unwrap();
+
+let anchor = ledger.anchor(); // publish this out of band
+assert!(ledger.verify(Some(&anchor)).is_ok());
+
+print!("{}", ledger.to_text());
+```
+
+## Honest limits
+
+- Without an anchor, a fully consistent rewrite of the whole ledger also
+  passes — that is what `OK-UNANCHORED` means, and it is reported as such.
+- The exported image (`to_bytes`) is for comparison and pinning; decoding and
+  persistence are not part of this stage.
+- The `verdict-log/run/v1` record shape is documented in
+  `docs/verdict-log-mapping.md` without depending on that crate, whose
+  current MSRV is above this crate's.
+
+## Building
+
+Stable Rust; MSRV 1.70. Dependencies: `honest-core` and `weight-journal`
+(both from this family, pinned by version); no third-party crates. Tests:
+`cargo test`; the tamper and replay suites are the soundness gates.
+
+License: MIT OR Apache-2.0.
