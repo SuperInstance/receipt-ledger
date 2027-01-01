@@ -66,6 +66,30 @@ impl Receipt {
         }
     }
 
+    /// A receipt whose actor and action kind are built at runtime.
+    ///
+    /// The labels are interned into the published `&'static str` fields.
+    /// [`Receipt::new`] remains the constructor for labels that are already
+    /// `'static`. Empty labels are accepted here and refused by
+    /// [`crate::Ledger::push`], the same rule [`Receipt::new`] follows.
+    pub fn from_owned(
+        actor: &str,
+        action_kind: &str,
+        payload_digest: Digest,
+        verdict: Verdict,
+        timestamp_logical: u64,
+        locus: Option<WhereMeasured>,
+    ) -> Self {
+        Self::new(
+            crate::intern::intern_label(actor),
+            crate::intern::intern_label(action_kind),
+            payload_digest,
+            verdict,
+            timestamp_logical,
+            locus,
+        )
+    }
+
     /// The receipt's canonical row bytes.
     pub fn encode_vec(&self) -> Vec<u8> {
         let mut sink = VecSink(Vec::new());

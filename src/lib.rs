@@ -34,8 +34,9 @@
 //! - Without an anchor it checks internal consistency only, and says so
 //!   ([`honest_core::Outcome::Unanchored`]): a consistent rewrite of the whole
 //!   log also passes. Report that as `OK-UNANCHORED`, never as a plain OK.
-//! - It does not decode an exported image yet ([`Ledger::to_bytes`] is for
-//!   comparison and pinning); decoding and persistence come later.
+//! - [`Ledger::from_bytes`] strictly decodes an exported image and names the
+//!   exact record index when a row or a stored head is bad. Genesis bytes
+//!   stay out of band, as they are in the 0.1.0 image.
 //! - It documents the `verdict-log/run/v1` mapping (`docs/verdict-log-mapping.md`)
 //!   without depending on that crate, whose current MSRV is above this
 //!   crate's.
@@ -66,15 +67,23 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+pub mod anchor;
+pub mod decode;
+pub mod intern;
 pub mod ledger;
 pub mod receipt;
 pub mod render;
 pub mod replay;
 
+pub use anchor::{
+    anchor_from_bytes, anchor_to_bytes, AnchorError, ANCHOR_LEN, ANCHOR_MAGIC, ANCHOR_VERSION,
+};
+pub use decode::DecodeError;
 pub use honest_core::{
     Anchor, Cert, Digest, Outcome, Refusal, Sha256, Value, Verdict, WhereMeasured,
 };
-pub use ledger::{Entry, Ledger, PushError, VerifyFault};
+pub use intern::intern_label;
+pub use ledger::{Entry, Ledger, OrderedPushError, PushError, VerifyFault};
 pub use receipt::{payload_sha256, Receipt};
 pub use render::digest_hex;
 pub use replay::{replay, replay_checked, ReplayError};

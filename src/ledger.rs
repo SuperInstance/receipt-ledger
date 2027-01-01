@@ -66,6 +66,38 @@ impl core::fmt::Display for VerifyFault {
 
 impl std::error::Error for VerifyFault {}
 
+/// Why [`Ledger::push_with_order`] refused a receipt.
+///
+/// [`PushError`] stays the two-variant 0.1.0 enum. The HLC refusal is a
+/// separate type so exhaustive matches on [`PushError`] keep compiling.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OrderedPushError {
+    /// The receipt failed the ordinary push checks.
+    Push(PushError),
+    /// The HLC order check is on and this timestamp is strictly less than
+    /// the previous receipt's.
+    HlcOrder {
+        /// Previous receipt's logical timestamp.
+        previous: u64,
+        /// This receipt's logical timestamp.
+        got: u64,
+    },
+}
+
+impl core::fmt::Display for OrderedPushError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Push(e) => write!(f, "{e}"),
+            Self::HlcOrder { previous, got } => write!(
+                f,
+                "logical timestamp {got} is earlier than the previous {previous}"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for OrderedPushError {}
+
 /// An append-only, hash-chained ledger of receipts.
 ///
 /// The chain is `honest_core`'s domain-separated SHA-256 chain (`DOMAIN`);
@@ -76,6 +108,7 @@ pub struct Ledger {
     genesis: Vec<u8>,
     chain: Chain<'static>,
     entries: Vec<Entry>,
+    hlc_order_check: bool,
 }
 
 impl Default for Ledger {
@@ -96,7 +129,23 @@ impl Ledger {
             genesis: genesis.to_vec(),
             chain: Chain::new(crate::DOMAIN, genesis),
             entries: Vec::new(),
+            hlc_order_check: false,
         }
+    }
+
+    /// Whether the optional HLC order check is on. OFF by default.
+    pub fn hlc_order_check(&self) -> bool {
+        self.hlc_order_check
+    }
+
+    /// Turn the optional HLC order check on or off.
+    ///
+    /// OFF by default, so [`Ledger::push`] keeps its 0.1.0 behaviour. The
+    /// check is applied by [`Ledger::push_with_order`], not by
+    /// [`Ledger::push`]: `push` keeps the 0.1.0 signature and the 0.1.0
+    /// [`PushError`] set.
+    pub fn set_hlc_order_check(&mut self, on: bool) {
+        self.hlc_order_check = on;
     }
 
     /// The declared genesis bytes.
@@ -139,6 +188,37 @@ impl Ledger {
         let head = self.chain.append(&receipt);
         self.entries.push(Entry { receipt, head });
         Ok(head)
+    }
+
+    /// Append a receipt, applying the optional HLC order check.
+    ///
+    /// When [`Ledger::hlc_order_check`] is OFF (the default), this is
+    /// [`Ledger::push`]. When it is ON, a receipt whose
+    /// [`crate::Receipt::timestamp_logical`] is strictly less than the
+    /// previous receipt's is refused and the ledger is left unchanged.
+    /// Equal timestamps are accepted.
+    pub fn push_with_order(&mut self, receipt: Receipt) -> Result<Digest, OrderedPushError> {
+        if self.hlc_order_check {
+            if let Some(prev) = self.entries.last() {
+                if receipt.timestamp_logical < prev.receipt.timestamp_logical {
+                    return Err(OrderedPushError::HlcOrder {
+                        previous: prev.receipt.timestamp_logical,
+                        got: receipt.timestamp_logical,
+                    });
+                }
+            }
+        }
+        self.push(receipt).map_err(OrderedPushError::Push)
+    }
+
+    /// Store a decoded entry whose head has already been checked.
+    pub(crate) fn restore_entry(&mut self, entry: Entry) {
+        let head = self.chain.append(&entry.receipt);
+        debug_assert_eq!(head, entry.head);
+        self.entries.push(Entry {
+            receipt: entry.receipt,
+            head,
+        });
     }
 
     /// The entry at position `i`, if any.

@@ -1,127 +1,138 @@
-# receipt-ledger 0.1.0 — Stage 1 RESULTS
+# receipt-ledger 0.2.0 — RESULTS
 
-A provable, human-readable audit ledger for automated actions. Stage 1: the
-`Receipt` type with canonical encoding, the hash-chained `Ledger` with
-first-bad-record localization, human-readable rendering, replay with
-reproducibility assertion, and the soundness gates. `publish = false`.
+Provable, human-readable audit ledger. 0.2.0 adds strict decode of the 0.1.0
+export image, an owned-string path that keeps the published `&'static str`
+fields, an optional HLC order check that is OFF by default, and an anchor
+sidecar. The 0.1.0 wire bytes, golden root, golden rendering, `PushError`
+variants, and `VerifyFault` variants are unchanged.
+
+PRE-REGISTRATION.md sha256
+`356b82a1088192c660e490788685ca93bd7cd4e40259ae01cec103b7ab9abc35`, frozen
+before the first 0.2.0 test run. Kill thresholds were not re-tuned.
 
 ## Composition (not duplication)
 
-- `honest-core 0.1.2` (by version): the domain-separated SHA-256 chain
-  (`Chain`/`Verifier`/`Row`/`Anchor`/`Outcome`/`Fault`), the `Verdict`/`Refusal`
-  vocabulary (closed, 10 refusal codes), `Cert`/`Value`, and the `WhereMeasured`
-  locus sidecar. The chain code is theirs; this crate stores receipts and
-  delegates every recomputation to `honest_core::Verifier`.
-- `weight-journal 0.1.2` (by version, `default-features = false`): the `Hlc`
-  logical-time word convention (48-bit physical ms << 16 | 16-bit counter,
-  join = max). Its `verify_chain` exact-index pattern is the localization model.
-- `verdict-log` 0.1.4: NOT a dependency — its edition 2024 / MSRV 1.85 is above
-  this crate's MSRV 1.70. The `verdict-log/run/v1` shape is mapped in
-  `docs/verdict-log-mapping.md` (14 core keys), following weight-journal's
-  map-without-depending precedent. See "Stage 2" below.
-- Zero third-party dependencies (both deps have none either).
-- Constants: domain `receipt-ledger/v1`, default genesis
-  `receipt-ledger/v1/genesis`, export magic `RLDG` v1.
+- `honest-core 0.1.2` (by version): domain-separated SHA-256 chain, verdict
+  vocabulary, certs, locus. Decode recomputes heads with `next_head`.
+- `weight-journal 0.1.2` (by version, `default-features = false`): `Hlc`
+  words. `Journal::from_bytes` is the strict-decode precedent: bad magic,
+  bad version, truncation, trailing bytes, and a fault at the exact index.
+- Zero third-party dependencies.
+- Constants unchanged: domain `receipt-ledger/v1`, default genesis
+  `receipt-ledger/v1/genesis`, export magic `RLDG` v1, receipt tag `RCPT1`.
+- New sidecar magic `RLAN` v1: genesis sha256, record count, head. 77 bytes.
 
 ## [measured] Test counts
 
-`cargo test` (stable 1.99.1): **29 passed, 0 failed** — 13 unit + 4 golden +
-4 tamper + 3 replay + 3 negative + 2 doctests (lib example + README example).
+`cargo test --locked` (stable 1.99.1): **38 passed, 0 failed** — 13 unit +
+9 decode + 4 golden + 4 tamper + 3 replay + 3 negative + 2 doctests.
 
-`cargo +1.70.0 test`: **29 passed, 0 failed** (Cargo.lock moved aside for the
-run, restored byte-identical afterwards; sha256
-`66a874919b84dbc59e27aa36240353624f0a70914aaeb9beb9957b8d8189f8c2` before and
-after).
+`cargo +1.70.0 test --locked`: **38 passed, 0 failed**.
 
-## [measured] Golden chain root
+`cargo +1.101.0 clippy --all-targets -- -D warnings`: clean.
 
-Fixed seed: 6 events over the default genesis, covering all four verdict
-shapes (accept; refuse-with-cert `REFUSE-BUDGET`; refuse `REFUSE-RUNG`;
-inconclusive; could-not-look) and all four locus shapes.
+`cargo fmt --check`: clean.
+
+Stage-1 count was 29/29. The nine new tests are the decode suite. Existing
+golden, tamper, replay, and negative tests were not edited.
+
+## [measured] Golden chain root (unchanged)
 
 - **root**: `6a05237014d098f570e73a7f04bb56929174d1f68bbd4aba64512465cf78f432`
 - **genesis sha256**: `f1c6f6a78691696ab7bf56cac9d3bbc8a2b631bce50a44eae4752c66fbaa8974`
-- pinned in `tests/golden.rs` (root + full rendering text).
+- seed image length: 827 bytes
+- `from_bytes(to_bytes(seed))` re-encoded to the same bytes and the same
+  root: **1/1**
 
-Sample rendered line (the differentiator vs opaque logs):
+## [measured] Decode kills
 
-```text
-#1 scout did store-cache: refused (REFUSE-BUDGET; cert budget/headroom 512/1); at logical-time 1700000000000:1; payload digest 626ddfc6…; chain head fe8c9064…
-```
+Fixture: the stage-1 seed ledger, exported with `to_bytes`.
 
-## [measured] Tamper-localization evidence (the pre-registered kill gate)
+| campaign | caught/planted |
+|---|---|
+| exhaustive single-bit flips of the export image | **6616/6616** |
+| seeded flips, seed `0x51ED1ED6E12C0FFE`, one bit per byte | **827/827** |
+| record-local flips (row bytes and stored head) named at the exact index | **5872/5872** |
+| truncation of the last byte | **1/1** |
+| one trailing `0x00` byte | **1/1** |
+| bad magic / bad version / short header | **1/1**, **1/1**, **1/1** |
 
-Exhaustive single-bit campaign (`honest_core::flip_campaign`) over every bit
-of every record's canonical row bytes, verified through the family verifier
-with the per-record stored head:
+Beside the existing encode-path number: **4336/4336**.
 
-| record | row bytes | bit flips | result |
+Consistent rewrite of seed records 0, 1, and 3, exported and decoded:
+
+- decode of the rewritten image: **1/1**
+- `verify(Some(&original_anchor))` refused: **1/1**
+- `verify(None)` returned `Unanchored` and was reported `OK-UNANCHORED`: **1/1**
+
+Existing kills, re-run and not re-tuned:
+
+- encode-path flips localized to the exact record: **4336/4336**
+- genesis flips caught at seq 0 with the anchor: **200/200**
+- field tamps: **10/10**
+- consistent rewrite fails `End { FinalHead }` with the anchor and returns
+  `Unanchored` without it
+
+**Kill criterion status: NOT triggered.**
+
+## [measured] Owned labels, HLC check, anchor sidecar
+
+- Runtime actor `runtime-scout` and action `runtime-read` survived push,
+  export, and decode: **1/1**
+- HLC check OFF, `push` accepted a strictly decreasing timestamp: **1/1**
+- HLC check ON, `push_with_order` refused that timestamp and left length
+  unchanged: **1/1**
+- Anchor sidecar roundtrip: **1/1**
+- Anchor sidecar with one trailing byte refused: **1/1**
+
+## [measured] Sample consumer re-gate
+
+`[patch.crates-io]` of receipt-ledger 0.2.0 was **not** selected by the
+published requirements. Cargo treats `0.1.0` as `>=0.1.0, <0.2.0`, and
+`=0.1.0` accepts only 0.1.0. With the consumers' own lockfiles, the patch
+was unused and the suites compiled receipt-ledger 0.1.0.
+
+Scratch copies, source pins left unchanged, receipt-ledger requirement
+widened only in the scratch manifest, then patched to this candidate:
+
+| consumer | scratch requirement | receipt-ledger compiled | tests |
 |---|---|---|---|
-| 0 | 85 | 680 | all reported at exact index 0 |
-| 1 | 120 | 960 | all reported at exact index 1 |
-| 2 | 96 | 768 | all reported at exact index 2 |
-| 3 | 80 | 640 | all reported at exact index 3 |
-| 4 | 85 | 680 | all reported at exact index 4 |
-| 5 | 76 | 608 | all reported at exact index 5 |
-| **total** | 542 | **4336** | **4336/4336 localized to the exact record** |
+| budget-meter 0.1.0 | `0.2.0` | 0.2.0 path | **57/57** |
+| relay-receipt 0.1.1 | `=0.2.0` | 0.2.0 path | **26/26** |
+| niche-lineage 0.1.0 | `=0.2.0`, sibling crates patched to scratch copies whose receipt-ledger requirement was also widened | 0.2.0 path | **14/14** |
 
-Also measured:
+Published and local source pins were not bumped.
 
-- **200/200** genesis bit flips (25 bytes x 8) caught at seq 0 with the anchor
-  (`VerifyFault::Genesis`); without the anchor the rewritten genesis is
-  internally consistent only and is reported `OK-UNANCHORED` (asserted, not
-  hidden).
-- **10/10** field-level tamps (payload digest, stored head, actor, action
-  kind, verdict, timestamp, seq, locus, first record, last record) each fail
-  `verify` at the exact index with `FaultKind::StoredHead`.
-- Negative controls: a forged verdict (refusal rewritten as acceptance, head
-  left alone) fails at the exact record; a fully consistent rewrite of all
-  forged verdicts passes only WITHOUT the anchor and fails `End { FinalHead }`
-  WITH it; truncation and extension fail `End { Count }`.
+## What stayed [design]
 
-**Kill criterion status: NOT triggered.** `verify()` localizes every
-single-byte tamper to the exact record index (4336/4336 flips), and two
-replays of the same events are byte-identical (roots, exported bytes, and
-rendered text all equal).
+- Verdict-log/run/v1 emitter.
+- Merge of concurrent ledgers.
+- A freeing allocator for interned labels. Runtime labels are leaked once
+  per distinct string and kept for the process lifetime, because the
+  published fields are `&'static str`.
+- `Ledger::push` still does not enforce HLC order. The check lives on
+  `push_with_order` so `PushError` stays the two-variant enum that
+  `origin-receipt` matches exhaustively.
+- Genesis bytes are still absent from the export image. `from_bytes`
+  assumes the default genesis.
+
+## Honest limits
+
+- Without an anchor, a consistent rewrite still verifies as
+  `OK-UNANCHORED`. Decode accepts that rewritten image.
+- A 0.2.0 crate is not selected by existing `0.1.0` or `=0.1.0`
+  requirements. Consumers move only when their requirement is widened.
+- This result does not publish the crate.
 
 ## Gates
 
 | Gate | Result |
 |---|---|
-| `cargo test` (stable 1.99.1) | 29/29 passed |
-| `cargo +1.70.0 test` (lock moved aside, restored byte-identical) | 29/29 passed |
-| `cargo clippy --all-targets -- -D warnings` | clean |
+| `cargo test --locked` (stable 1.99.1) | 38/38 passed |
+| `cargo +1.70.0 test --locked` | 38/38 passed |
+| `cargo +1.101.0 clippy --all-targets -- -D warnings` | clean |
 | `cargo fmt --check` | clean |
 | `#![forbid(unsafe_code)]` | set |
-| MSRV 1.70 (`rust-version`) | declared + tested |
-| third-party deps | none (honest-core + weight-journal by version only) |
-| publish | false |
-
-## Assumptions
-
-- `verdict-log` cannot be a stage-1 dependency without breaking the MSRV 1.70
-  gate (0.1.4 is edition 2024 / MSRV 1.85); the run/v1 shape is documented
-  instead, per weight-journal's precedent.
-- Actor and action-kind labels are `&'static str` in stage 1; owned-string
-  support is a stage-2 concern.
-- `Ledger::to_bytes` exports for comparison/pinning; decoding and persistence
-  are deliberately out of stage-1 scope.
-- The root is the chain head recorded at write time; tamper detection is
-  `verify`'s job (same model as weight-journal's stored head).
-
-## What stage 2 needs
-
-1. **Decoding + persistence**: `Ledger::from_bytes` (reject bad magic/version,
-   trailing bytes, invalid rows, broken chains at the exact index) so ledgers
-   can be stored and re-verified from disk.
-2. **The verdict-log/run/v1 emitter** (JSON by hand, no serde) per
-   `docs/verdict-log-mapping.md`, once the MSRV question for `verdict-log` is
-   settled (or stay dependency-free like weight-journal's adapter).
-3. **Owned-string actors/actions** (`Cow<'static, str>` or side-table ids) for
-   runtime-built events.
-4. **Anchor distribution story**: how the genesis sha + count + head travel
-   out of band (file, sidecar, or a parent ledger) so third parties can verify.
-5. **Ordering policy**: decide whether non-decreasing `Hlc` words are enforced
-   at push (stage 1 does not enforce; replay is order-faithful regardless).
-6. **Merge/concurrency** if multiple producers write one ledger (weight-journal
-   has a join-semilattice merge precedent to compose with).
+| MSRV 1.70 | declared and tested |
+| third-party deps | none |
+| publish | not performed |

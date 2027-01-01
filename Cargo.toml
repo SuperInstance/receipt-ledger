@@ -13,7 +13,7 @@
 edition = "2021"
 rust-version = "1.70"
 name = "receipt-ledger"
-version = "0.1.0"
+version = "0.2.0"
 build = false
 publish = true
 autolib = false
@@ -42,6 +42,10 @@ repository = "https://github.com/SuperInstance/receipt-ledger"
 [lib]
 name = "receipt_ledger"
 path = "src/lib.rs"
+
+[[test]]
+name = "decode"
+path = "tests/decode.rs"
 
 [[test]]
 name = "golden"

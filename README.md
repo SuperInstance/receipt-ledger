@@ -20,7 +20,10 @@ It cannot prove it. `receipt-ledger` turns each action into a receipt that is
    ```
 
 4. **replayable** — the chain can be re-derived from the event sequence, and
-   replay is asserted byte-identical against the original.
+   replay is asserted byte-identical against the original;
+5. **persistable** — `Ledger::from_bytes` reads the exported image back and
+   refuses a truncated, padded, or altered image, naming the exact record
+   when a row or a stored head is bad.
 
 ## A receipt
 
@@ -68,18 +71,39 @@ ledger
 let anchor = ledger.anchor(); // publish this out of band
 assert!(ledger.verify(Some(&anchor)).is_ok());
 
+// persist, then read the image and the anchor sidecar back
+let image = ledger.to_bytes();
+let decoded = receipt_ledger::Ledger::from_bytes(&image).unwrap();
+assert_eq!(decoded.to_bytes(), image);
+let sidecar = receipt_ledger::anchor_to_bytes(&anchor);
+let restored = receipt_ledger::anchor_from_bytes(&sidecar).unwrap();
+assert!(decoded.verify(Some(&restored)).is_ok());
+
 print!("{}", ledger.to_text());
 ```
+
+A label built at runtime uses `Receipt::from_owned`. The published
+`Receipt::new` path, and the `&'static str` fields, stay as they were.
+Runtime labels are interned for the life of the process.
 
 ## Honest limits
 
 - Without an anchor, a fully consistent rewrite of the whole ledger also
   passes — that is what `OK-UNANCHORED` means, and it is reported as such.
-- The exported image (`to_bytes`) is for comparison and pinning; decoding and
-  persistence are not part of this stage.
+  Decode of that rewritten image succeeds; only the out-of-band anchor
+  refuses it.
+- The export image does not carry the genesis bytes. `from_bytes` assumes
+  the default genesis; any other genesis is passed to
+  `from_bytes_with_genesis`.
+- `Receipt::actor` and `Receipt::action_kind` remain `&'static str`.
+  Runtime labels are interned and kept for the life of the process.
+- The optional HLC order check is OFF by default. `Ledger::push` does not
+  apply it. `Ledger::push_with_order` applies it only after
+  `set_hlc_order_check(true)`.
 - The `verdict-log/run/v1` record shape is documented in
   `docs/verdict-log-mapping.md` without depending on that crate, whose
-  current MSRV is above this crate's.
+  current MSRV is above this crate's. Merge of concurrent ledgers is not
+  part of this stage.
 
 ## Building
 
@@ -87,4 +111,4 @@ Stable Rust; MSRV 1.70. Dependencies: `honest-core` and `weight-journal`
 (both from this family, pinned by version); no third-party crates. Tests:
 `cargo test`; the tamper and replay suites are the soundness gates.
 
-License: MIT OR Apache-2.0.
+License: MIT OR Apache-2.0. See `LICENSE-MIT` and `LICENSE-APACHE`.
