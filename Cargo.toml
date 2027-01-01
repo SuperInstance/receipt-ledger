@@ -13,7 +13,7 @@
 edition = "2021"
 rust-version = "1.70"
 name = "receipt-ledger"
-version = "0.2.2"
+version = "0.2.3"
 build = false
 exclude = ["target"]
 publish = true
@@ -40,6 +40,13 @@ categories = [
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/SuperInstance/receipt-ledger"
 
+[features]
+default = []
+sig = [
+    "dep:determinism-cert",
+    "determinism-cert?/sig",
+]
+
 [lib]
 name = "receipt_ledger"
 path = "src/lib.rs"
@@ -61,12 +68,22 @@ name = "replay"
 path = "tests/replay.rs"
 
 [[test]]
+name = "sig"
+path = "tests/sig.rs"
+required-features = ["sig"]
+
+[[test]]
 name = "tamper"
 path = "tests/tamper.rs"
 
 [[test]]
 name = "vlog"
 path = "tests/vlog.rs"
+
+[dependencies.determinism-cert]
+version = "=0.2.0"
+optional = true
+default-features = false
 
 [dependencies.honest-core]
 version = "=0.1.2"

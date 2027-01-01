@@ -107,6 +107,11 @@ Runtime labels are interned for the life of the process.
   says `OK-UNANCHORED`. An empty ledger is status `not_run`. A tampered
   record is named at its exact index. Merge of concurrent ledgers is not
   part of this stage.
+- The optional cargo feature `sig` signs that stream. The signature is a
+  sidecar, not a field in the JSONL. With the feature off, the stream is
+  the same unsigned record as before. A signature shows that a key holder
+  produced those exact bytes. It does not turn an unanchored check into
+  an anchored one.
 
 ```rust
 use receipt_ledger::{payload_sha256, Hlc, Ledger, Receipt, Verdict};
@@ -129,12 +134,16 @@ assert!(anchored.contains("\"status\":\"pass\""));
 let unanchored = ledger.verdict_log_stream(None);
 assert!(unanchored.contains("OK-UNANCHORED"));
 assert!(!unanchored.lines().next().unwrap().contains("\"status\":\"pass\""));
+assert!(!anchored.contains("payloadType"));
+assert!(!anchored.contains("\"signatures\""));
 ```
 
 ## Building
 
-Stable Rust; MSRV 1.70. Dependencies: `honest-core` and `weight-journal`
-(both from this family, pinned by version); no third-party crates. Tests:
-`cargo test`; the tamper and replay suites are the soundness gates.
+Stable Rust; MSRV 1.70 for the default build. Dependencies: `honest-core`
+and `weight-journal` (both from this family, pinned by version). The
+optional `sig` feature composes `determinism-cert` 0.2.0 and needs Rust
+1.75. No third-party crates. Tests: `cargo test`; the tamper and replay
+suites are the soundness gates. Sign with `cargo test --features sig`.
 
 License: MIT OR Apache-2.0. See `LICENSE-MIT` and `LICENSE-APACHE`.

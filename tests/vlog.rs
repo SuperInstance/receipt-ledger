@@ -14,6 +14,8 @@ const PREREG_0_2_1_SHA256: &str =
     "918ec283482bf35f78696cb72d74450bb339cd492fbd612957d8e8ef1ee70107";
 const PREREG_0_2_2_SHA256: &str =
     "c5440bfe1da2a58f9255465ca93c5b91ad9b8cc50926f83c3d6a5f9da7001df3";
+const PREREG_0_2_3_SHA256: &str =
+    "9a8bf5bdcb0f3b5dc35d14a4de27d7d0e5ddc1a25ddb0a400094e5341d6418aa";
 
 fn run_line(stream: &str) -> &str {
     stream.lines().next().expect("run line")
@@ -38,6 +40,13 @@ fn preregistration_hash_is_unchanged() {
     assert_eq!(hex, PREREG_0_2_2_SHA256);
     let recorded = std::fs::read_to_string("PRE-REGISTRATION-0.2.2.sha256").expect("sha256 file");
     assert!(recorded.starts_with(PREREG_0_2_2_SHA256));
+
+    let bytes = std::fs::read("PRE-REGISTRATION-0.2.3.md").expect("PRE-REGISTRATION-0.2.3.md");
+    let digest = receipt_ledger::payload_sha256(&bytes);
+    let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+    assert_eq!(hex, PREREG_0_2_3_SHA256);
+    let recorded = std::fs::read_to_string("PRE-REGISTRATION-0.2.3.sha256").expect("sha256 file");
+    assert!(recorded.starts_with(PREREG_0_2_3_SHA256));
 }
 
 #[test]
@@ -197,4 +206,84 @@ fn v6_seed_verdict_tokens_appear_in_the_stream() {
     // A recorded refusal is not a chain reject.
     assert!(!stream.contains("\"status\":\"reject\""));
     println!("[v6] verdict tokens present: 5/5");
+}
+
+fn hex_sha256(bytes: &[u8]) -> String {
+    let digest = receipt_ledger::payload_sha256(bytes);
+    digest.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn rewrite_tool_version(stream: &str) -> String {
+    stream.replace("\"tool_version\":\"0.2.3\"", "\"tool_version\":\"0.2.2\"")
+}
+
+#[test]
+fn default_streams_match_0_2_2_after_tool_version_rewrite() {
+    let ledger = seed_ledger();
+    let anchor = ledger.anchor();
+    let mut tampered = seed_ledger();
+    tampered.get_mut(2).unwrap().receipt.payload_digest[0] ^= 0x01;
+    let mut events = seed_events();
+    events[0].verdict = Verdict::Accept;
+    events[1].verdict = Verdict::Accept;
+    events[3].verdict = Verdict::Accept;
+    let rewritten = replay(DEFAULT_GENESIS, &events);
+    let empty = Ledger::new();
+
+    let cases = [
+        (
+            "seed anchored",
+            ledger.verdict_log_stream(Some(&anchor)),
+            "935418344a9962cf7a404fe09c6b3c8771a5fda2ddf715109f020e83c2244bf3",
+        ),
+        (
+            "seed unanchored",
+            ledger.verdict_log_stream(None),
+            "c114528305d239729dca2c30b17918e369dc2a847a318eb59bf8d0b9485c26b0",
+        ),
+        (
+            "tamper at record 2",
+            tampered.verdict_log_stream(Some(&anchor)),
+            "4d811a49816d2dc6dfbd0ad97a9eb71874397ba54fc913124ae1b1c350aa09c6",
+        ),
+        (
+            "rewrite with the original anchor",
+            rewritten.verdict_log_stream(Some(&anchor)),
+            "094f719df0ba14562a36864d5d6ea177a2230bcd6f5eeca0518bcdc823e57895",
+        ),
+        (
+            "rewrite without an anchor",
+            rewritten.verdict_log_stream(None),
+            "42c3bce25a60e71f8f8397ea7e089ea3f36a6e2000f3b3c4aecc480d6a8f08e9",
+        ),
+        (
+            "empty ledger",
+            empty.verdict_log_stream(None),
+            "ca1300c4a0daee6d8d35bf1a57d68eea8c808bc7e0cea064030d82055c62d2dd",
+        ),
+    ];
+    let mut matched = 0u64;
+    for (name, stream, expected) in &cases {
+        assert!(
+            !stream.contains("payloadType"),
+            "{name} default stream must not carry a sidecar field: {stream}"
+        );
+        assert!(
+            !stream.contains("\"signatures\""),
+            "{name} default stream must stay unsigned: {stream}"
+        );
+        assert!(
+            stream.contains("\"tool_version\":\"0.2.3\""),
+            "{name} must emit crate version 0.2.3: {stream}"
+        );
+        let restored = rewrite_tool_version(stream);
+        let digest = hex_sha256(restored.as_bytes());
+        assert_eq!(&digest, expected, "{name} digest {digest}");
+        matched += 1;
+    }
+    println!(
+        "[id] rewritten default streams match 0.2.2: {matched}/{}",
+        cases.len()
+    );
+    assert_eq!(matched, cases.len() as u64);
 }

@@ -1,3 +1,212 @@
+# receipt-ledger 0.2.3 — RESULTS
+
+0.2.3 is additive. The default feature set stays the 0.2.2 emitter. An
+optional cargo feature `sig` signs the emitted verdict-log stream and
+adds a verify entry point. The signature travels as a sidecar DSSE
+envelope. It is not a field and not an extra line in the default JSONL.
+
+The crate version bump changes `tool_version` from `0.2.2` to `0.2.3`.
+After rewriting `"tool_version":"0.2.3"` to `"tool_version":"0.2.2"`,
+each of the six default streams is byte-identical to the 0.2.2
+reference. The 0.2.2 empty-ledger mapping, the RLDG v1 wire bytes, the
+golden root, and every non-empty mapping stay.
+
+PRE-REGISTRATION-0.2.3.md sha256
+`9a8bf5bdcb0f3b5dc35d14a4de27d7d0e5ddc1a25ddb0a400094e5341d6418aa`, frozen
+2027-01-01T05:08:58Z before the first 0.2.3 test run. Kill thresholds
+were not re-tuned. PRE-REGISTRATION-0.2.1.md sha256 remains
+`918ec283482bf35f78696cb72d74450bb339cd492fbd612957d8e8ef1ee70107`.
+PRE-REGISTRATION-0.2.2.md sha256 remains
+`c5440bfe1da2a58f9255465ca93c5b91ad9b8cc50926f83c3d6a5f9da7001df3`.
+Neither earlier freeze was edited.
+
+## [measured] 0.2.3 test counts
+
+`cargo test --locked` (stable 1.99.1), default features: **48 passed, 0
+failed** — 13 unit + 9 decode + 4 golden + 4 tamper + 3 replay +
+3 negative + 9 vlog + 3 doctests.
+
+`cargo +1.70.0 test --locked`, default features: **48 passed, 0 failed**.
+
+`cargo +1.75.0 test --locked --features sig`: **53 passed, 0 failed** —
+the 48 default tests plus 5 sig plants.
+
+`cargo test --locked --features sig` (stable 1.99.1): **53 passed, 0
+failed**.
+
+`cargo +1.101.0 clippy --all-targets -- -D warnings`: clean on default
+features and clean on `--features sig`.
+
+`cargo fmt --check`: clean.
+
+The original 38 re-fired: 13 unit + 9 decode + 4 golden + 4 tamper +
+3 replay + 3 negative + 2 doctests. The 0.2.2 suite of 47 re-fired. The
+new default test is the 0.2.2 identity plant. The five sig plants run
+only with feature `sig`.
+
+Golden root remains
+`6a05237014d098f570e73a7f04bb56929174d1f68bbd4aba64512465cf78f432`.
+
+Default `cargo tree` is honest-core 0.1.2 and weight-journal 0.1.2.
+`--features sig` adds determinism-cert 0.2.0 and dyadic-exact 0.1.0.
+Lockfile is version 3, generated with cargo 1.70.
+
+`cargo +1.70.0 test --locked --features sig` refused to build:
+determinism-cert 0.2.0 requires rustc 1.75. Default MSRV stays 1.70.
+The `sig` feature is gated on 1.75.
+
+## [measured] 0.2.3 kills
+
+| plant | result |
+|---|---|
+| original 0.2.0 suite | **38/38** |
+| 0.2.2 suite | **47/47** |
+| rewritten default streams match 0.2.2 | **6/6** |
+| default streams carry no sidecar field | **6/6** |
+| anchored two-run byte-identical | **1/1** |
+| unanchored two-run byte-identical | **1/1** |
+| unanchored run not `pass` | **1/1** |
+| re-parse writes the same bytes | **2/2** streams |
+| tampered record named at its exact index | **6/6** |
+| consistent rewrite with the original anchor not `pass` | **1/1** |
+| consistent rewrite without an anchor `OK-UNANCHORED` and not `pass` | **1/1** |
+| empty ledger `not_run` / `not_run` | **1/1** |
+| seed verdict tokens present, and no `reject` | **5/5** |
+| good signature verified | **1/1** |
+| default stream unsigned | **1/1** |
+| two signs identical | **1/1** |
+| forged signature refused | **1/1** |
+| wrong-key signature refused | **1/1** |
+| tampered stream under a valid signature refused | **1/1** |
+| empty stream signed and verified | **1/1** |
+
+Existing decode and tamper kills re-fired: exhaustive decode flips
+**6616/6616**, seeded decode flips **827/827**, record-local decode flips
+**5872/5872**, encode-path flips **4336/4336**, genesis flips **200/200**.
+
+**Frozen kill criterion status: NOT triggered.**
+
+## [measured] Published verdict-log 0.1.4 format check
+
+Published verdict-log 0.1.4 was used as an external checker. It is not a
+dependency. Default-feature streams were checked.
+
+| stream | status / cause | `verdict-log validate` | identical/lines |
+|---|---|---|---|
+| seed anchored | `pass` / null | ok, 7 check(s), outcome passed | **7/7** |
+| seed unanchored | `no_verdict` / `unsupported_construct` | ok, 7 check(s), outcome incomplete | **7/7** |
+| tamper at record 2 | `no_verdict` / `broken_input` | ok, 7 check(s), outcome incomplete | **7/7** |
+| rewrite with the original anchor | `no_verdict` / `broken_input` | ok, 7 check(s), outcome incomplete | **7/7** |
+| rewrite without an anchor | `no_verdict` / `unsupported_construct` | ok, 7 check(s), outcome incomplete | **7/7** |
+| empty ledger | `not_run` / `not_run` | ok, 1 check(s), outcome incomplete | **1/1** |
+
+Accepted streams: **6/6**.
+
+Raw 0.2.3 stream sha256, before the frozen `tool_version` rewrite:
+
+| stream | sha256 |
+|---|---|
+| seed anchored | `10837f74ce5215b43dedc414f424b9245732d73f9640191494b8c2018d4c8efc` |
+| seed unanchored | `14cfb088844658fb9d69359d341d4f219ca4e49fdff1529b85ac993520f3a67c` |
+| tamper at record 2 | `d1fafc3733202689b286e38dd5d6b3a43c6efee68ac337f6b47ed1f464d0806f` |
+| rewrite with the original anchor | `03b9eb1c3c2449a68361f08e122bcc705ef965f1aab7c0323e13efa764cc9f13` |
+| rewrite without an anchor | `927960ef69f31ba0c843f1a10202363a1b8ed1c135d0a14ab9fe0093fd72c5cf` |
+| empty ledger | `8cc573179f30c021f228d4444fb2d73b9d0a2800c6720fbb47f22fb2487be9e8` |
+
+After the rewrite, those six streams match the 0.2.2 reference hashes
+**6/6**.
+
+## [measured] Published verdict-log 0.1.5 format check
+
+Published verdict-log 0.1.5 accepted the same six default streams
+**6/6**. Each accepted stream re-parsed byte-identical: **7/7**, **7/7**,
+**7/7**, **7/7**, **7/7**, **1/1**.
+
+## [measured] Sample consumer re-gate
+
+Scratch copies, source pins left unchanged, receipt-ledger requirement
+widened only in the scratch manifest, then patched to this candidate
+with default features:
+
+| consumer | scratch requirement | receipt-ledger compiled | tests |
+|---|---|---|---|
+| budget-meter 0.2.0 | `0.2.3` | resolve failed | honest-core `=0.1.2` conflicts with budget-meter `^0.1.3` |
+| budget-meter 0.1.0 | `0.2.3` | 0.2.3 path | **57/57** stable and **57/57** MSRV 1.70 |
+| niche-lineage 0.1.0 | `=0.2.3`, sibling crates patched to scratch copies whose receipt-ledger requirement was also widened | 0.2.3 path | **14/14** stable and **14/14** MSRV 1.70 |
+
+Default-feature consumer trees did not pull determinism-cert. Published
+budget-meter is 0.2.0. That published crate requires honest-core
+`^0.1.3`. This candidate still pins honest-core `=0.1.2`. Published and
+local source pins were not bumped.
+
+## Model consult
+
+Consulted `deepinfra/anthropic/claude-haiku-4-5` and
+`deepinfra/google/gemini-3.5-flash` before the 0.2.3 freeze. Consult
+logs: `/home/proart/tmp/receipt-sig-consult/claude.txt` and
+`/home/proart/tmp/receipt-sig-consult/gemini.txt`.
+
+Claude recommended a DSSE sidecar over the exact JSONL bytes via
+`sign_envelope`, verify of both the signature and payload equality, and
+an identity kill after rewriting `tool_version`, plus 6/6 interop.
+Gemini recommended a raw Ed25519 signature over a digest, incorrectly
+claimed that `sign_envelope` requires an in-toto payloadType, and
+proposed freezing raw digest equality of the produced 0.2.3 stream.
+
+What the consult changed: the freeze used a DSSE sidecar with the exact
+stream bytes, required both signature verification and payload equality,
+documented sig MSRV 1.75, and froze identity after the `tool_version`
+rewrite because `CARGO_PKG_VERSION` makes raw 0.2.2 digest equality
+impossible. Gemini's in-toto claim applies to `open_envelope`, which
+this crate does not call.
+
+What the consult did not change: the required default-stream interop
+stayed 6/6 against published verdict-log 0.1.4 and 0.1.5. The consult
+did not cause a freeze edit after measurement.
+
+## What stayed [design]
+
+- Merge of concurrent ledgers.
+- Depending on the verdict-log crate.
+- Key custody, rotation, or a transparency log.
+- A freeing allocator for interned labels.
+- `Ledger::push` still does not enforce HLC order.
+- Genesis bytes are still absent from the export image.
+- Widening honest-core past `=0.1.2`.
+- Widening weight-journal past `=0.1.2`.
+
+## Honest limits
+
+- Without an anchor, a consistent rewrite still verifies as
+  `OK-UNANCHORED`. The emitter reports that as `no_verdict`, never `pass`.
+  A signature over that stream authenticates the bytes. It does not turn
+  the unanchored check into an anchored one.
+- A signature authenticates the stream bytes under a key. It does not
+  prove that the ledger contents are true.
+- A 0.2.3 crate is not selected by existing 0.1.x requirements. Consumers
+  move only when their requirement is widened. Published budget-meter
+  0.2.0 cannot unify honest-core `=0.1.2` with `^0.1.3`.
+- This result does not publish the crate.
+
+## 0.2.3 gates
+
+| Gate | Result |
+|---|---|
+| `cargo test --locked` (stable 1.99.1), default | 48/48 passed |
+| `cargo +1.70.0 test --locked`, default | 48/48 passed |
+| `cargo +1.75.0 test --locked --features sig` | 53/53 passed |
+| `cargo +1.101.0 clippy --all-targets -- -D warnings`, default | clean |
+| `cargo +1.101.0 clippy --all-targets --features sig -- -D warnings` | clean |
+| `cargo fmt --check` | clean |
+| `#![forbid(unsafe_code)]` | set |
+| default MSRV 1.70 | declared and tested |
+| sig MSRV 1.75 | declared and tested |
+| third-party deps | none |
+| publish | not performed |
+| readiness | READY: default streams accepted 6/6 by verdict-log 0.1.4 and 0.1.5 |
+
+---
+
 # receipt-ledger 0.2.2 — RESULTS
 
 0.2.2 changes one mapping: the empty-ledger CheckRun is status `not_run`

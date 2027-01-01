@@ -3,6 +3,21 @@
 version = 3
 
 [[package]]
+name = "determinism-cert"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "27538e7a49642f46956b86eeb9a3c1f454e4bfadb774f72946364527a202cdc4"
+dependencies = [
+ "dyadic-exact",
+]
+
+[[package]]
+name = "dyadic-exact"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "463a1fd36e99370a016b9d5feebddd6621cdd903992d62f2c1d807d6999014cc"
+
+[[package]]
 name = "honest-core"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -10,8 +25,9 @@ checksum = "1fadb8ae8566dec99ffaa2a59133844d53e8469182cc49fe32cc7471af01001f"
 
 [[package]]
 name = "receipt-ledger"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
+ "determinism-cert",
  "honest-core",
  "weight-journal",
 ]

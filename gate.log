@@ -1,70 +1,70 @@
-ROOTGATE receipt-ledger msrv=1.70.0 feat=none src=/home/proart/tmp/wt-grok3-receipt-fix/breakthroughs/rnd/receipt-ledger
+ROOTGATE receipt-ledger msrv=1.70.0 feat=none src=/home/proart/tmp/wt-grok3-receipt-sig/breakthroughs/rnd/receipt-ledger
 --- prereg sidecars
 PRE-REGISTRATION-0.2.1.md: OK
 PRE-REGISTRATION-0.2.2.md: OK
+PRE-REGISTRATION-0.2.3.md: OK
 --- prereg md hashes
 918ec283482bf35f78696cb72d74450bb339cd492fbd612957d8e8ef1ee70107  PRE-REGISTRATION-0.2.1.md
 c5440bfe1da2a58f9255465ca93c5b91ad9b8cc50926f83c3d6a5f9da7001df3  PRE-REGISTRATION-0.2.2.md
+9a8bf5bdcb0f3b5dc35d14a4de27d7d0e5ddc1a25ddb0a400094e5341d6418aa  PRE-REGISTRATION-0.2.3.md
 356b82a1088192c660e490788685ca93bd7cd4e40259ae01cec103b7ab9abc35  PRE-REGISTRATION.md
 === stable_test
-   Compiling weight-journal v0.1.2
-   Compiling honest-core v0.1.2
-   Compiling receipt-ledger v0.2.2 (/home/proart/tmp/rootgate/receipt-ledger)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.41s
-     Running unittests src/lib.rs (target/debug/deps/receipt_ledger-174e5d65cf091a75)
+   Compiling receipt-ledger v0.2.3 (/home/proart/tmp/rootgate/receipt-ledger)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.99s
+     Running unittests src/lib.rs (target/debug/deps/receipt_ledger-0f32b86c6a044d89)
 
 running 13 tests
+test ledger::tests::empty_ledger_verifies_against_its_own_anchor ... ok
 test ledger::tests::empty_labels_are_refused ... ok
 test ledger::tests::empty_ledger_root_is_the_genesis_head ... ok
+test receipt::tests::payload_digest_is_sha256_of_the_bytes ... ok
 test ledger::tests::push_assigns_seq_and_heads ... ok
 test receipt::tests::cert_and_locus_options_change_the_encoding ... ok
-test ledger::tests::empty_ledger_verifies_against_its_own_anchor ... ok
 test receipt::tests::encoding_starts_with_tag_and_is_deterministic ... ok
-test receipt::tests::payload_digest_is_sha256_of_the_bytes ... ok
-test receipt::tests::refusal_tags_cover_the_closed_vocabulary ... ok
 test receipt::tests::verdict_tags_differ ... ok
 test render::tests::locus_phrases_cover_every_shape ... ok
 test render::tests::verdict_phrases_cover_every_shape ... ok
+test receipt::tests::refusal_tags_cover_the_closed_vocabulary ... ok
 test replay::tests::a_changed_event_diverges ... ok
 test replay::tests::replay_of_the_same_events_is_byte_identical ... ok
 
 test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/decode.rs (target/debug/deps/decode-c95c878737d59fcf)
+     Running tests/decode.rs (target/debug/deps/decode-88361a8a1367c6cc)
 
 running 9 tests
 test anchor_sidecar_roundtrip_and_trailing_byte ... ok
 test bad_magic_version_and_short_header_are_refused ... ok
 test custom_genesis_roundtrip ... ok
-test owned_labels_survive_push_export_and_decode ... ok
 test hlc_order_check_is_off_by_default_and_refuses_when_on ... ok
 test consistent_rewrite_fails_with_anchor_and_is_unanchored_without ... ok
+test owned_labels_survive_push_export_and_decode ... ok
 test seed_image_roundtrip_is_byte_identical ... ok
 test truncated_and_padded_images_fail_decode ... ok
 test exhaustive_and_seeded_decode_flips_are_caught ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
 
-     Running tests/golden.rs (target/debug/deps/golden-7ce951e4eda6250e)
+     Running tests/golden.rs (target/debug/deps/golden-d017ceb6df806738)
 
 running 4 tests
-test encoding_is_deterministic_and_seq_is_ledger_assigned ... ok
-test golden_chain_root ... ok
-test replay_reaches_the_same_root ... ok
 test golden_rendering ... ok
+test encoding_is_deterministic_and_seq_is_ledger_assigned ... ok
+test replay_reaches_the_same_root ... ok
+test golden_chain_root ... ok
 
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/negative.rs (target/debug/deps/negative-104985e9f48f659e)
+     Running tests/negative.rs (target/debug/deps/negative-1a992979bdd6a4e3)
 
 running 3 tests
-test forged_receipt_fails_verify ... ok
 test consistent_rewrite_is_caught_only_by_the_anchor ... ok
+test forged_receipt_fails_verify ... ok
 test truncation_and_extension_fail_at_the_end ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/replay.rs (target/debug/deps/replay-1edb6fb2b15c3653)
+     Running tests/replay.rs (target/debug/deps/replay-07e73f17bdaa3bbc)
 
 running 3 tests
 test divergence_is_detected ... ok
@@ -73,7 +73,7 @@ test two_replays_are_byte_identical ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/tamper.rs (target/debug/deps/tamper-ac9e2a7f08dc772d)
+     Running tests/tamper.rs (target/debug/deps/tamper-a92b89635fe5937f)
 
 running 4 tests
 test tamper_changes_the_exported_image_and_fails_verify ... ok
@@ -81,47 +81,46 @@ test field_tamper_is_named_at_exact_index ... ok
 test genesis_flips_fail_at_seq_zero_with_anchor ... ok
 test every_bit_flip_of_a_record_is_named_at_its_exact_index ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
 
-     Running tests/vlog.rs (target/debug/deps/vlog-1dbcb0553cbfa638)
+     Running tests/vlog.rs (target/debug/deps/vlog-ce82e40b0f3fcfaa)
 
-running 8 tests
-test preregistration_hash_is_unchanged ... ok
+running 9 tests
 test rfc3339_known_vectors ... ok
 test v5_empty_ledger_is_not_run ... ok
-test v2_emitted_stream_reparses_byte_identical ... ok
-test v4_consistent_rewrite_is_not_pass ... ok
+test preregistration_hash_is_unchanged ... ok
 test v6_seed_verdict_tokens_appear_in_the_stream ... ok
-test v3_tampered_record_is_named_at_its_exact_index ... ok
+test v4_consistent_rewrite_is_not_pass ... ok
 test v1_two_emits_are_byte_identical_and_unanchored_is_not_pass ... ok
+test v2_emitted_stream_reparses_byte_identical ... ok
+test v3_tampered_record_is_named_at_its_exact_index ... ok
+test default_streams_match_0_2_2_after_tool_version_rewrite ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
    Doc-tests receipt_ledger
 
 running 3 tests
+test src/lib.rs - ReadmeDoctests (line 230) ... ok
 test src/lib.rs - (line 44) ... ok
-test src/lib.rs - ReadmeDoctests (line 163) ... ok
-test src/lib.rs - ReadmeDoctests (line 219) ... ok
+test src/lib.rs - ReadmeDoctests (line 169) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
 
 stable_test_EXIT=0
 === msrv_test
-   Compiling honest-core v0.1.2
-   Compiling weight-journal v0.1.2
-   Compiling receipt-ledger v0.2.2 (/home/proart/tmp/rootgate/receipt-ledger)
-    Finished test [unoptimized + debuginfo] target(s) in 3.90s
-     Running unittests src/lib.rs (target/debug/deps/receipt_ledger-074c40e3a3fd8350)
+   Compiling receipt-ledger v0.2.3 (/home/proart/tmp/rootgate/receipt-ledger)
+    Finished test [unoptimized + debuginfo] target(s) in 7.80s
+     Running unittests src/lib.rs (target/debug/deps/receipt_ledger-627634ec8e1673df)
 
 running 13 tests
-test ledger::tests::empty_ledger_root_is_the_genesis_head ... ok
 test ledger::tests::empty_labels_are_refused ... ok
+test ledger::tests::empty_ledger_root_is_the_genesis_head ... ok
+test receipt::tests::cert_and_locus_options_change_the_encoding ... ok
 test ledger::tests::empty_ledger_verifies_against_its_own_anchor ... ok
 test ledger::tests::push_assigns_seq_and_heads ... ok
-test receipt::tests::cert_and_locus_options_change_the_encoding ... ok
-test receipt::tests::payload_digest_is_sha256_of_the_bytes ... ok
 test receipt::tests::encoding_starts_with_tag_and_is_deterministic ... ok
+test receipt::tests::payload_digest_is_sha256_of_the_bytes ... ok
 test receipt::tests::refusal_tags_cover_the_closed_vocabulary ... ok
 test receipt::tests::verdict_tags_differ ... ok
 test render::tests::locus_phrases_cover_every_shape ... ok
@@ -131,32 +130,32 @@ test replay::tests::replay_of_the_same_events_is_byte_identical ... ok
 
 test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/decode.rs (target/debug/deps/decode-3ebb447b129fc42a)
+     Running tests/decode.rs (target/debug/deps/decode-cb5eeec4f200d364)
 
 running 9 tests
-test bad_magic_version_and_short_header_are_refused ... ok
-test hlc_order_check_is_off_by_default_and_refuses_when_on ... ok
-test custom_genesis_roundtrip ... ok
-test owned_labels_survive_push_export_and_decode ... ok
 test anchor_sidecar_roundtrip_and_trailing_byte ... ok
+test bad_magic_version_and_short_header_are_refused ... ok
 test consistent_rewrite_fails_with_anchor_and_is_unanchored_without ... ok
-test truncated_and_padded_images_fail_decode ... ok
+test custom_genesis_roundtrip ... ok
+test hlc_order_check_is_off_by_default_and_refuses_when_on ... ok
+test owned_labels_survive_push_export_and_decode ... ok
 test seed_image_roundtrip_is_byte_identical ... ok
+test truncated_and_padded_images_fail_decode ... ok
 test exhaustive_and_seeded_decode_flips_are_caught ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
 
-     Running tests/golden.rs (target/debug/deps/golden-8debcdb217b26e3c)
+     Running tests/golden.rs (target/debug/deps/golden-b9bc534ba83c3efb)
 
 running 4 tests
 test encoding_is_deterministic_and_seq_is_ledger_assigned ... ok
-test golden_chain_root ... ok
 test golden_rendering ... ok
 test replay_reaches_the_same_root ... ok
+test golden_chain_root ... ok
 
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/negative.rs (target/debug/deps/negative-03cbd71ca7fd056b)
+     Running tests/negative.rs (target/debug/deps/negative-ad0e22a953c62baf)
 
 running 3 tests
 test forged_receipt_fails_verify ... ok
@@ -165,7 +164,7 @@ test truncation_and_extension_fail_at_the_end ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/replay.rs (target/debug/deps/replay-80b47c006def89c0)
+     Running tests/replay.rs (target/debug/deps/replay-1c53e760b7456131)
 
 running 3 tests
 test divergence_is_detected ... ok
@@ -174,7 +173,7 @@ test two_replays_are_byte_identical ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/tamper.rs (target/debug/deps/tamper-ce8669f78ff2332e)
+     Running tests/tamper.rs (target/debug/deps/tamper-119362a1d961382a)
 
 running 4 tests
 test tamper_changes_the_exported_image_and_fails_verify ... ok
@@ -182,37 +181,36 @@ test field_tamper_is_named_at_exact_index ... ok
 test genesis_flips_fail_at_seq_zero_with_anchor ... ok
 test every_bit_flip_of_a_record_is_named_at_its_exact_index ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
 
-     Running tests/vlog.rs (target/debug/deps/vlog-93169ec8074a3d4e)
+     Running tests/vlog.rs (target/debug/deps/vlog-8bcdf81b9ba9525b)
 
-running 8 tests
+running 9 tests
 test rfc3339_known_vectors ... ok
 test preregistration_hash_is_unchanged ... ok
-test v1_two_emits_are_byte_identical_and_unanchored_is_not_pass ... ok
 test v5_empty_ledger_is_not_run ... ok
-test v3_tampered_record_is_named_at_its_exact_index ... ok
 test v6_seed_verdict_tokens_appear_in_the_stream ... ok
-test v2_emitted_stream_reparses_byte_identical ... ok
+test v1_two_emits_are_byte_identical_and_unanchored_is_not_pass ... ok
 test v4_consistent_rewrite_is_not_pass ... ok
+test v2_emitted_stream_reparses_byte_identical ... ok
+test v3_tampered_record_is_named_at_its_exact_index ... ok
+test default_streams_match_0_2_2_after_tool_version_rewrite ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
    Doc-tests receipt-ledger
 
 running 3 tests
 test src/lib.rs - (line 44) ... ok
-test src/lib.rs - ReadmeDoctests (line 163) ... ok
-test src/lib.rs - ReadmeDoctests (line 219) ... ok
+test src/lib.rs - ReadmeDoctests (line 169) ... ok
+test src/lib.rs - ReadmeDoctests (line 230) ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
 
 msrv_test_EXIT=0
 === clippy1101
-    Checking honest-core v0.1.2
-    Checking weight-journal v0.1.2
-    Checking receipt-ledger v0.2.2 (/home/proart/tmp/rootgate/receipt-ledger)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.68s
+    Checking receipt-ledger v0.2.3 (/home/proart/tmp/rootgate/receipt-ledger)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.57s
 clippy1101_EXIT=0
 === fmt
 fmt_EXIT=0

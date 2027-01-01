@@ -74,6 +74,8 @@ pub mod ledger;
 pub mod receipt;
 pub mod render;
 pub mod replay;
+#[cfg(feature = "sig")]
+pub mod sig;
 pub mod vlog;
 
 pub use anchor::{
@@ -88,6 +90,10 @@ pub use ledger::{Entry, Ledger, OrderedPushError, PushError, VerifyFault};
 pub use receipt::{payload_sha256, Receipt};
 pub use render::digest_hex;
 pub use replay::{replay, replay_checked, ReplayError};
+#[cfg(feature = "sig")]
+pub use sig::{
+    public_key, sign_verdict_log_stream, verify_verdict_log_stream, SigError, STREAM_PAYLOAD_TYPE,
+};
 pub use vlog::{reemit_verdict_log, rfc3339_from_ms, VlogError, TARGET_SCHEMA};
 pub use weight_journal::record::Hlc;
 
