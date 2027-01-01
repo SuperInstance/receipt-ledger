@@ -22,8 +22,8 @@ Schema keys (all 14 always present, canonical order, plus optional
 | `started_at` | RFC3339 of first receipt's HLC physical ms | `null` when the ledger is empty |
 | `ended_at` | RFC3339 of last receipt's HLC physical ms | `null` when empty; sub-second digits truncated |
 | `exit_code` | `null` | a ledger is not a process |
-| `status` | `pass` when `verify(anchor)` is `Anchored` | `no_verdict` when verification fails or the ledger is empty |
-| `cause` | `broken_input` for a failed verify; `not_run` for an empty ledger; `null` otherwise | a tampered or truncated ledger is malformed input, never a `reject` |
+| `status` | `pass` when `verify(anchor)` is `Anchored` | `no_verdict` when verification fails; `not_run` when the ledger is empty |
+| `cause` | `broken_input` for a failed verify; `not_run` for an empty ledger; `unsupported_construct` when unanchored; `null` on `pass` | a tampered or truncated ledger is malformed input, never a `reject` |
 | `coverage` | `{checked, total, unit: "records"}` with checked = total = `Ledger::len()` | schema requires checked <= total |
 | `peak_mem_bytes` | `null` | |
 | `diagnostic` | record count, actor count, chain verdict, or the exact `VerifyFault` (record index + kind) | the first-bad-record index is the headline diagnostic |
@@ -39,11 +39,28 @@ Schema keys (all 14 always present, canonical order, plus optional
    diagnostic names the exact record index (or `seq 0` for genesis, or the end
    of the log). A broken chain is malformed input, never a `reject`: the
    checker examined the artifact and could not reach a verdict about it.
-3. Empty ledger -> `no_verdict` with cause `not_run`.
-4. Unanchored verification -> `no_verdict` with cause `unsupported_construct`
-   is wrong; report it in `diagnostic` as `OK-UNANCHORED` and keep the status
-   per rule 1/2 with the anchor availability stated. An unanchored pass is
-   never reported as a plain OK.
+3. Empty ledger -> status `not_run` with cause `not_run`. Published
+   verdict-log 0.1.4 rejects status `no_verdict` with cause `not_run`.
+   The 0.2.1 freeze recorded that refused pair and was not edited.
+4. Unanchored verification is never `pass`. The diagnostic says
+   `OK-UNANCHORED`. The 0.2.0 note called cause `unsupported_construct`
+   wrong and did not name a replacement. The verdict-log cause enum has no
+   unanchored value, and every other cause misdescribes a completed
+   unanchored check. 0.2.1 therefore emits `no_verdict` with cause
+   `unsupported_construct`. Status `pass` stays reserved for an anchored
+   verify.
+
+## Stream
+
+`Ledger::verdict_log_stream` writes JSONL. Line 0 is the ledger CheckRun.
+Each later line is one CheckRun for one receipt. An empty ledger writes
+the run line only. `reemit_verdict_log` parses that stream and writes the
+canonical bytes back.
+
+On a fault at record `k`, coverage is `k/n` and the diagnostic names
+`record k`. Receipt lines after the fault are not `pass`. A receipt whose
+own verdict is a refusal stays a recorded decision; it does not make the
+CheckRun status `reject`.
 
 ## Verdict crosswalk (receipt verdict -> timeline detail)
 
@@ -54,5 +71,43 @@ Schema keys (all 14 always present, canonical order, plus optional
 | `Inconclusive` | `verdict=INCONCLUSIVE` |
 | `CouldNotLook` | `verdict=COULD-NOT-LOOK` |
 
-Stage 2 may add the emitting module (JSON built by hand, no serde) once the
-MSRV question is settled; until then this table is the contract.
+The emitter is `src/vlog.rs`. JSON is built by hand. This crate still does
+not depend on `verdict-log`.
+
+## [measured] 0.2.1 Published verdict-log 0.1.4 check
+
+The 0.2.1 freeze emitted empty-ledger status `no_verdict` with cause
+`not_run`. Published verdict-log 0.1.4 rejects that pair: status
+`no_verdict` cannot use cause `not_run`, and the checker says to use
+status `not_run`. The empty stream failed `verdict-log validate`. That
+negative stands. `PRE-REGISTRATION-0.2.1.md` was not edited.
+
+| stream | validate | identical/lines |
+|---|---|---|
+| seed anchored | ok, 7 check(s), outcome passed | 7/7 |
+| seed unanchored | ok, 7 check(s), outcome incomplete | 7/7 |
+| tamper at record 2 | ok, 7 check(s), outcome incomplete | 7/7 |
+| consistent rewrite with the original anchor | ok, 7 check(s), outcome incomplete | 7/7 |
+| consistent rewrite without an anchor | ok, 7 check(s), outcome incomplete | 7/7 |
+| empty ledger | refused | refused |
+
+Accepted streams: **5/6**.
+
+## [measured] 0.2.2 Published verdict-log 0.1.4 check
+
+0.2.2 emits the empty-ledger CheckRun with status `not_run` and cause
+`not_run`. Published verdict-log 0.1.4 was used as an external checker.
+Each accepted stream re-parsed byte-identical through
+`CheckRun::from_json_str` then `to_json`.
+`PRE-REGISTRATION-0.2.2.md` was not edited after this measurement.
+
+| stream | validate | identical/lines |
+|---|---|---|
+| seed anchored | ok, 7 check(s), outcome passed | 7/7 |
+| seed unanchored | ok, 7 check(s), outcome incomplete | 7/7 |
+| tamper at record 2 | ok, 7 check(s), outcome incomplete | 7/7 |
+| consistent rewrite with the original anchor | ok, 7 check(s), outcome incomplete | 7/7 |
+| consistent rewrite without an anchor | ok, 7 check(s), outcome incomplete | 7/7 |
+| empty ledger | ok, 1 check(s), outcome incomplete | 1/1 |
+
+Accepted streams: **6/6**.

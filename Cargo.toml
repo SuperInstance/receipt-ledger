@@ -13,8 +13,9 @@
 edition = "2021"
 rust-version = "1.70"
 name = "receipt-ledger"
-version = "0.2.0"
+version = "0.2.2"
 build = false
+exclude = ["target"]
 publish = true
 autolib = false
 autobins = false
@@ -63,9 +64,13 @@ path = "tests/replay.rs"
 name = "tamper"
 path = "tests/tamper.rs"
 
+[[test]]
+name = "vlog"
+path = "tests/vlog.rs"
+
 [dependencies.honest-core]
-version = "0.1.2"
+version = "=0.1.2"
 
 [dependencies.weight-journal]
-version = "0.1.2"
+version = "=0.1.2"
 default-features = false

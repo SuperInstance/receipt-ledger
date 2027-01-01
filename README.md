@@ -100,10 +100,36 @@ Runtime labels are interned for the life of the process.
 - The optional HLC order check is OFF by default. `Ledger::push` does not
   apply it. `Ledger::push_with_order` applies it only after
   `set_hlc_order_check(true)`.
-- The `verdict-log/run/v1` record shape is documented in
-  `docs/verdict-log-mapping.md` without depending on that crate, whose
-  current MSRV is above this crate's. Merge of concurrent ledgers is not
+- A ledger can be rendered as a `verdict-log/run/v1` stream. The first
+  line is the ledger. Each later line is one receipt. The emitter does
+  not depend on the `verdict-log` crate, whose current MSRV is above this
+  crate's. Without an anchor the run is `no_verdict` and the diagnostic
+  says `OK-UNANCHORED`. An empty ledger is status `not_run`. A tampered
+  record is named at its exact index. Merge of concurrent ledgers is not
   part of this stage.
+
+```rust
+use receipt_ledger::{payload_sha256, Hlc, Ledger, Receipt, Verdict};
+
+let mut ledger = Ledger::new();
+let ts = Hlc::new(1_700_000_000_000, 0).unwrap().0;
+ledger
+    .push(Receipt::new(
+        "scout",
+        "read-sensor",
+        payload_sha256(b"sensor-frame-0"),
+        Verdict::Accept,
+        ts,
+        None,
+    ))
+    .unwrap();
+let anchor = ledger.anchor();
+let anchored = ledger.verdict_log_stream(Some(&anchor));
+assert!(anchored.contains("\"status\":\"pass\""));
+let unanchored = ledger.verdict_log_stream(None);
+assert!(unanchored.contains("OK-UNANCHORED"));
+assert!(!unanchored.lines().next().unwrap().contains("\"status\":\"pass\""));
+```
 
 ## Building
 

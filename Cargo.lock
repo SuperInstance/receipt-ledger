@@ -10,7 +10,7 @@ checksum = "1fadb8ae8566dec99ffaa2a59133844d53e8469182cc49fe32cc7471af01001f"
 
 [[package]]
 name = "receipt-ledger"
-version = "0.2.0"
+version = "0.2.2"
 dependencies = [
  "honest-core",
  "weight-journal",

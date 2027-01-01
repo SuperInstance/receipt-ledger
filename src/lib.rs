@@ -37,9 +37,9 @@
 //! - [`Ledger::from_bytes`] strictly decodes an exported image and names the
 //!   exact record index when a row or a stored head is bad. Genesis bytes
 //!   stay out of band, as they are in the 0.1.0 image.
-//! - It documents the `verdict-log/run/v1` mapping (`docs/verdict-log-mapping.md`)
+//! - It emits a `verdict-log/run/v1` stream (`docs/verdict-log-mapping.md`)
 //!   without depending on that crate, whose current MSRV is above this
-//!   crate's.
+//!   crate's. An unanchored stream is `no_verdict` and says `OK-UNANCHORED`.
 //!
 //! ```
 //! use receipt_ledger::{payload_sha256, Hlc, Ledger, Receipt, Verdict, WhereMeasured};
@@ -74,6 +74,7 @@ pub mod ledger;
 pub mod receipt;
 pub mod render;
 pub mod replay;
+pub mod vlog;
 
 pub use anchor::{
     anchor_from_bytes, anchor_to_bytes, AnchorError, ANCHOR_LEN, ANCHOR_MAGIC, ANCHOR_VERSION,
@@ -87,6 +88,7 @@ pub use ledger::{Entry, Ledger, OrderedPushError, PushError, VerifyFault};
 pub use receipt::{payload_sha256, Receipt};
 pub use render::digest_hex;
 pub use replay::{replay, replay_checked, ReplayError};
+pub use vlog::{reemit_verdict_log, rfc3339_from_ms, VlogError, TARGET_SCHEMA};
 pub use weight_journal::record::Hlc;
 
 /// Domain separator for this ledger's chain. Changing it changes every head
